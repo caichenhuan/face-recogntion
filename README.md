@@ -1,20 +1,23 @@
 # Face Recognition Course Project
 
-中文简介：这是一个从 FYP 原始资料中整理出来的课程项目仓库，聚焦于本地摄像头人脸识别主流程，并把测温串口、微信云数据库同步保留为可选扩展。仓库只保留可公开展示和可复现的代码、配置模板与说明文档，不包含论文、PPT、第三方源码镜像、原始人脸样本、模型文件和测试视频。
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-English summary: This repository is a cleaned public version of an FYP face recognition project. It keeps the local webcam recognition pipeline as the main workflow and turns the temperature sensor plus WeChat cloud sync into optional integrations. Private datasets, reports, videos, and bundled third-party source trees are intentionally excluded.
+This project demonstrates a face recognition pipeline built with `face_recognition`, `dlib`, and OpenCV. It focuses on realtime webcam recognition, local encoding generation, and offline video evaluation, with optional integrations for temperature sensing and WeChat cloud upload.
 
-## 项目背景
+## Overview
 
-本项目基于 `face_recognition`、`dlib` 和 OpenCV，实现一个用于课程展示的人脸识别原型系统。核心目标包括：
+The project is built with `face_recognition`, `dlib`, and OpenCV. It is designed as a course demo project with three main goals:
 
-- 从摄像头实时检测并识别人脸
-- 使用多帧联合判断减少偶发误识别
-- 支持从本地照片目录生成已知人脸编码
-- 支持用本地视频评估识别准确率与处理速度
-- 在需要时接入串口测温模块和微信云开发数据库
+- Detect and recognize faces from a webcam feed in real time
+- Reduce false positives with multi-frame confirmation
+- Support both encoding generation and offline evaluation from local files
 
-## 仓库结构
+Optional extensions are also available for:
+
+- Serial-based temperature sensor input
+- WeChat cloud database upload
+
+## Repository Layout
 
 ```text
 face-recogntion/
@@ -39,9 +42,13 @@ face-recogntion/
 └── requirements.txt
 ```
 
-## 环境准备
+## Requirements
 
-建议使用 Python 3.10 或以上版本。
+- Python 3.10 or newer is recommended
+- A webcam is required for realtime recognition
+- `face_recognition` depends on `dlib`, so a local C++ build toolchain may be needed on macOS or Linux
+
+Create a virtual environment and install dependencies:
 
 ```bash
 python3 -m venv .venv
@@ -49,19 +56,20 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-`face_recognition` 依赖 `dlib`。在 macOS / Linux 上，如果安装失败，通常需要先准备编译环境，例如 `cmake`、C++ 编译器和系统头文件。若你只需要阅读代码或查看命令帮助，项目脚本在 `--help` 场景下不会要求这些依赖已安装。
+The repository pins `setuptools<81` because `face_recognition_models` still relies on `pkg_resources`.
 
-当前 `requirements.txt` 额外固定了 `setuptools<81`，这是为了兼容 `face_recognition_models` 仍在使用的 `pkg_resources` 接口。
+## Data Preparation
 
-## 数据准备
+This repository does not include personal face images, generated encodings, test videos, or model files. You need to prepare them locally.
 
-仓库默认不提交任何私人数据或生成结果。你需要自行准备：
+Expected inputs:
 
-- 人脸照片目录：每个人一个子目录，目录名作为默认显示名来源
-- 编码文件：`data/known_encodings.json` 与 `data/known_names.json`
-- 可选评估视频：本地单独保存，不要提交到仓库
+- A directory of face images with one subdirectory per person
+- Generated `data/known_encodings.json`
+- Generated `data/known_names.json`
+- Optional local evaluation videos
 
-建议的人脸照片目录结构：
+Suggested face image structure:
 
 ```text
 private-faces/
@@ -75,50 +83,50 @@ private-faces/
     └── 2.jpg
 ```
 
-## 运行方式
+## Usage
 
-### 1. 生成编码文件
+### 1. Build face encodings
 
 ```bash
 python scripts/build_encodings.py --faces-dir private-faces --output-dir data
 ```
 
-默认会把子目录名转换为大写显示名，并生成：
+By default, subdirectory names are converted to uppercase display names. The script writes:
 
 - `data/known_encodings.json`
 - `data/known_names.json`
 
-### 2. 实时摄像头识别
+### 2. Run realtime webcam recognition
 
 ```bash
 python scripts/run_webcam.py --encodings data/known_encodings.json --names data/known_names.json
 ```
 
-可选参数：
+Useful options:
 
-- `--enable-cloud`：开启微信云数据库写入
-- `--enable-temperature`：开启串口测温流程
-- `--detection-model cnn`：切换为 CNN 检测器，通常更准但更慢
-- `--encoding-model large`：切换到更重的人脸关键点模型；默认使用兼容性更好的 `small`
-- `--disable-flip`：关闭摄像头画面镜像
+- `--enable-cloud` to upload recognized events to WeChat cloud
+- `--enable-temperature` to wait for temperature sensor input before recording an event
+- `--detection-model cnn` to use the CNN face detector
+- `--encoding-model large` to use the heavier landmark model
+- `--disable-flip` to disable horizontal mirroring
 
-按 `q` 退出。
+Press `q` to quit.
 
-### 3. 本地视频评估
+### 3. Evaluate against a local video
 
 ```bash
 python scripts/evaluate_video.py --video local-test.mp4 --target-name CCH --encodings data/known_encodings.json --names data/known_names.json
 ```
 
-可选参数：
+Useful options:
 
-- `--output-video output.mp4`：输出带标注的视频
-- `--resize`：控制评估分辨率缩放比例
-- `--tolerance`：控制匹配阈值
+- `--output-video output.mp4` to save an annotated result video
+- `--resize` to control inference speed and resolution
+- `--tolerance` to adjust face matching strictness
 
-## 可选扩展配置
+## Optional Integrations
 
-如果需要启用微信云数据库或串口测温，请复制 `.env.example` 并在本地配置环境变量。
+If you want to enable WeChat cloud upload or serial temperature input, configure the environment variables from `.env.example`:
 
 ```bash
 export WECHAT_APP_ID=your_app_id
@@ -128,19 +136,17 @@ export SERIAL_PORT=/dev/tty.usbmodem101
 export SERIAL_BAUD=9600
 ```
 
-说明：
+Notes:
 
-- 只有在传入 `--enable-cloud` 时才会读取微信云配置
-- 只有在传入 `--enable-temperature` 时才会读取串口配置
-- 仓库不包含任何真实密钥；如果旧项目中的密钥仍然有效，应立即在平台侧轮换
+- WeChat settings are only used with `--enable-cloud`
+- Serial settings are only used with `--enable-temperature`
+- No real secrets are stored in this repository
 
-## 隐私与公开仓库说明
+## Repository Scope
 
-本仓库已经有意排除以下内容：
+This repository intentionally excludes:
 
-- 原始人脸照片与编码结果
-- 测试视频、输出视频、模型文件
-- 第三方源码镜像目录
-- 课程论文、答辩 PPT 与其他归档资料
-
-如果你打算继续公开维护该仓库，建议始终把私人数据放在仓库外部，并只把可复现代码和文档提交到 GitHub。
+- Raw face photos and generated personal data
+- Test videos, output videos, and large model files
+- Bundled third-party source trees
+- Reports, presentation slides, and archive material
